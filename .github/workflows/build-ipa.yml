@@ -8,7 +8,7 @@ jobs:
   build:
     name: 在 macOS 上编译并打包 IPA
     # GitHub 提供的免费 macOS 构建机（自带 Xcode）
-    runs-on: macos-latest
+    runs-on: macos-13
 
     steps:
       - name: 检出代码
