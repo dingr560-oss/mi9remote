@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Aria2 遥控 · Web</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<style>
+  :root{--bg:#0f1115;--card:#1a1d24;--card2:#23272f;--line:#2c313b;--fg:#e8eaed;--sub:#9aa0aa;--accent:#4caf7d;--accent2:#3d9be9;--danger:#e5534b;--warn:#e0a83b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"PingFang SC","Microsoft YaHei",Roboto,sans-serif;font-size:15px;line-height:1.5}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 14px 70px}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  h1{font-size:20px;margin:0;font-weight:600}
+  h1 small{color:var(--sub);font-size:12px;font-weight:400;display:block;margin-top:2px}
+  .btn{border:0;border-radius:8px;padding:9px 14px;font-size:14px;cursor:pointer;background:var(--card2);color:var(--fg)}
+  .btn:active{opacity:.7}
+  .btn.primary{background:var(--accent);color:#06120c;font-weight:600}
+  .btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+  .btn.danger-solid{background:var(--danger);color:#fff;font-weight:600}
+  .btn.mini{padding:5px 9px;font-size:12px}
+  .pausebtn{background:#3a2a12;color:#ffb454;border:1px solid #7a5620;font-weight:600}
+  .resumebtn{background:var(--accent);color:#06120c;font-weight:600}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:13px;color:var(--sub);margin:0 0 10px;font-weight:600;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
+  .card h2 .spacer{flex:1}
+  input,textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:10px 12px;font-size:16px;font-family:inherit;outline:none}
+  input:focus,textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical;min-height:84px;line-height:1.6}
+  label{display:block;font-size:12px;color:var(--sub);margin:10px 0 5px}
+  .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .row .btn{flex:1;min-width:90px}
+  .status{display:flex;gap:8px;align-items:center;font-size:12px;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--sub);display:inline-block;flex:none}
+  .dot.on{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  .dot.off{background:var(--danger)}
+  .dot.wait{background:var(--warn)}
+  #statusText{font-weight:600;font-size:13px}
+  .status .right{margin-left:auto;color:var(--sub);font-size:11px;text-align:right}
+  .sysbar{display:flex;gap:8px;margin-bottom:12px}
+  .sysbox{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:0}
+  .sysbox .k{font-size:11px;color:var(--sub);display:flex;align-items:center;justify-content:space-between}
+  .sysbox .sys-act{display:flex;align-items:center;gap:6px}
+  .sysrf{border:1px solid var(--line);background:var(--card2);color:var(--sub);border-radius:6px;font-size:13px;line-height:1;padding:2px 6px;cursor:pointer;flex:none}
+  .sysrf:active{opacity:.6}
+  .sysrf.busy{color:var(--accent);opacity:.6}
+  .sysbox .v{font-size:16px;font-weight:600;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sysbox .v small{font-size:11px;color:var(--sub);font-weight:400}
+  .minibar{height:4px;background:var(--bg);border-radius:2px;overflow:hidden;margin-top:6px}
+  .minibar i{display:block;height:100%;background:var(--accent);border-radius:2px;transition:width .4s}
+  .minibar i.warn{background:var(--warn)}
+  .minibar i.danger{background:var(--danger)}
+  .task{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:9px;user-select:none;-webkit-user-select:none}
+  .task .name{font-size:14px;word-break:break-all;margin-bottom:7px}
+  .task .meta{font-size:12px;color:var(--sub);display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
+  .bar{height:5px;background:var(--bg);border-radius:3px;overflow:hidden;margin:8px 0}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0}
+  .tag{font-size:11px;padding:1px 7px;border-radius:20px;background:var(--card);color:var(--sub);margin-right:5px}
+  .tag.active{color:var(--accent)}
+  .tag.waiting,.tag.paused{color:var(--warn)}
+  .tag.complete{color:var(--accent2)}
+  .tag.error,.tag.removed{color:var(--danger)}
+  .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .empty{text-align:center;color:var(--sub);padding:26px 10px;font-size:13px;line-height:1.8}
+  .errbox{color:var(--danger);font-size:12px;margin-bottom:10px;word-break:break-all;text-align:left;background:rgba(229,83,75,.1);padding:8px;border-radius:6px}
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#000e;color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:99;max-width:88%;white-space:normal;text-align:center}
+  #toast.show{opacity:1}
+  .collapsed{max-height:0;overflow:hidden;transition:max-height .3s;padding-top:0;padding-bottom:0;border:0}
+  .hint{color:var(--sub);font-size:12px;margin:10px 0 0}
+  .seg{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .seg .btn{flex:1;min-width:70px;padding:6px;font-size:12px;opacity:.6}
+  .seg .btn.sel{opacity:1;background:var(--accent);color:#06120c;font-weight:600}
+  .tip{font-size:11px;color:var(--accent2);margin-top:8px}
+  .mask{position:fixed;inset:0;background:#000a;z-index:50;display:none;align-items:flex-end;justify-content:center}
+  .mask.show{display:flex}
+  .sheet{width:100%;max-width:560px;background:var(--card);border-radius:16px 16px 0 0;padding:8px 16px 24px;border-top:1px solid var(--line)}
+  .sheet .grab{width:36px;height:4px;background:var(--line);border-radius:3px;margin:6px auto 14px}
+  .sheet .title{font-size:15px;font-weight:600;margin-bottom:6px;word-break:break-all}
+  .sheet .sub{font-size:12px;color:var(--sub);margin-bottom:14px}
+  .sheet .opt{display:block;width:100%;text-align:left;border:0;border-radius:10px;padding:13px 14px;margin-bottom:8px;font-size:15px;background:var(--card2);color:var(--fg);cursor:pointer}
+  .sheet .opt.warn-opt{color:var(--danger)}
+  .sheet .opt:active{opacity:.7}
+  .dlg{position:fixed;inset:0;background:#000c;z-index:60;display:none;align-items:center;justify-content:center;padding:24px}
+  .dlg.show{display:flex}
+  .dlg .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;width:100%;max-width:400px}
+  .dlg .box h3{margin:0 0 10px;font-size:16px}
+  .dlg .box p{margin:0 0 18px;font-size:13px;color:var(--sub);line-height:1.7}
+  .dlg .box .row{margin-top:0}
+  .navbar{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:14px}
+  .navbar button{flex:1;border:0;background:transparent;color:var(--sub);padding:9px;border-radius:7px;font-size:14px;cursor:pointer;font-weight:600}
+  .navbar button.sel{background:var(--accent);color:#06120c}
+  .page{display:none}
+  .page.show{display:block}
+  .pathbar{display:flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px;color:var(--sub);word-break:break-all;min-height:38px}
+  .pathbar .up{color:var(--accent2);cursor:pointer;font-weight:600;white-space:nowrap}
+  .fitem{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:8px;cursor:pointer;user-select:none;-webkit-user-select:none}
+  .fitem:active{opacity:.7}
+  .fitem.pressed{background:var(--card);border-color:var(--danger)}
+  .fitem .ico{font-size:20px;flex:none}
+  .fitem .info{flex:1;min-width:0}
+  .fitem .fn{font-size:14px;word-break:break-all;margin-bottom:2px}
+  .fitem .fm{font-size:11px;color:var(--sub)}
+  .fitem .arrow{color:var(--sub);font-size:16px;flex:none}
+  .fitem .delmini{color:var(--danger);font-size:15px;flex:none;padding:4px 6px;margin-left:2px}
+  .fitem .dlmini{color:var(--accent2);font-size:16px;flex:none;padding:4px 7px;margin-left:2px;border:1px solid var(--line);border-radius:8px}
+  .fstatus{font-size:12px;color:var(--sub);text-align:center;padding:12px}
+  /* 复制链接弹窗：iOS 上用可长按选中的文本框兜底 */
+  .copybox{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--accent2);padding:10px;font-size:12px;word-break:break-all;user-select:text;-webkit-user-select:text;margin-bottom:10px}
+  .loginbar{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+  .loginbar .state{flex:1;color:var(--sub)}
+  .loginbar .state.ok{color:var(--accent)}
+  .loginbar .state.no{color:var(--warn)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Aria2 遥控<small>浏览器版 · 连你的 Tailscale</small></h1>
+    <button class="btn mini" onclick="toggleCfg()">⚙ 设置</button>
+  </header>
+
+  <div class="status">
+    <span class="dot" id="dot"></span>
+    <span id="statusText">检查中…</span>
+    <span class="right" id="statLine"></span>
+  </div>
+
+  <div class="sysbar">
+    <div class="sysbox"><div class="k"><span>🔋 电量</span><span class="sys-act"><span id="battPlug">—</span><button class="sysrf" onclick="loadSysInfo('batt',this)" title="刷新电量">↻</button></span></div><div class="v" id="battVal">--<small>%</small></div><div class="minibar"><i id="battBar" style="width:0%"></i></div></div>
+    <div class="sysbox"><div class="k"><span>💾 存储空间</span><span class="sys-act"><span id="memDetail">—</span><button class="sysrf" onclick="loadSysInfo('mem',this)" title="刷新空间">↻</button></span></div><div class="v" id="memVal">--<small> G</small></div><div class="minibar"><i id="memBar" style="width:0%"></i></div></div>
+  </div>
+
+  <div class="card collapsed" id="cfgBox">
+    <h2>连接设置（仅存本机浏览器）</h2>
+    <label>① JSON-RPC 地址</label>
+    <input id="url" placeholder="http://100.x.x.x:6800/jsonrpc" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label>② aria2 token（rpc-secret）</label>
+    <input id="token" type="password" placeholder="aria2 的 rpc-secret" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label>③ 删文件服务地址（可选，长按删文件用）</label>
+    <input id="delUrl" placeholder="http://100.x.x.x:6810/delete" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label>④ 删文件服务 token（可选）</label>
+    <input id="delToken" type="password" placeholder="删文件服务的 token" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label>⑤ AList 地址（可选，文件浏览/删除用）</label>
+    <input id="alistUrl" placeholder="http://100.x.x.x:5245" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label>⑥ AList 用户名（删除文件需要）</label>
+    <input id="alistUser" placeholder="AList 管理员用户名" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label>⑦ AList 密码（删除文件需要）</label>
+    <input id="alistPass" type="password" placeholder="AList 登录密码" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <div class="row">
+      <button class="btn" onclick="testConn()">测试连接</button>
+      <button class="btn primary" onclick="saveCfg()">保存</button>
+    </div>
+    <p class="hint">全部只保存在这台设备的浏览器本地存储里，不写进页面、不上传。③④ 用于"删除原始文件"；⑤⑥⑦ 用于"文件浏览与删除"，账号密码只存本机，登录 token 仅存内存、不落地。</p>
+  </div>
+
+  <div class="navbar">
+    <button id="navDl" class="sel" onclick="switchPage('dl')">⬇ 下载管理</button>
+    <button id="navFs" onclick="switchPage('fs')">📁 文件浏览</button>
+  </div>
+
+  <div class="page show" id="pageDl">
+    <div class="card">
+      <h2>添加下载</h2>
+      <textarea id="urls" placeholder="每行一个链接，支持 http / https / 磁力：&#10;https://example.com/file.zip&#10;magnet:?xt=urn:btih:..."></textarea>
+      <div class="row"><button class="btn primary" onclick="addTask()">＋ 添加到下载</button></div>
+    </div>
+    <div class="card">
+      <h2>任务列表 <span class="tag" id="taskCount">0</span><span class="spacer"></span><button class="btn mini" onclick="refresh(true)">↻ 刷新</button></h2>
+      <div class="seg">
+        <button class="btn sel" id="tabAll" onclick="setTab('all')">全部</button>
+        <button class="btn" id="tabDoing" onclick="setTab('doing')">进行中</button>
+        <button class="btn" id="tabDone" onclick="setTab('done')">已完成</button>
+      </div>
+      <div class="tip">提示：长按任意任务，可删除任务连同磁盘上的原始文件。</div>
+      <div id="list" style="margin-top:10px"><div class="empty">正在连接并加载任务…</div></div>
+    </div>
+  </div>
+
+  <div class="page" id="pageFs">
+    <div class="card">
+      <h2>AList 文件浏览<span class="spacer"></span><button class="btn mini" onclick="alistLoad('/',true,true)">🏠 根目录</button><button class="btn mini" onclick="alistLoad(CUR_PATH,true,true)">↻ 刷新</button></h2>
+      <div class="loginbar"><span class="state" id="alistLoginState">未登录（删除需登录）</span><button class="btn mini" onclick="doAlistLogin(true)">🔑 登录</button></div>
+      <div class="pathbar"><span class="up" onclick="alistUp()">← 上级</span><span id="pathText">/</span></div>
+      <div id="flist"><div class="fstatus">未连接 AList，请在设置里填第 ⑤ 项地址。</div></div>
+      <div class="tip">点文件夹进入、点右侧 <b>⬇</b> 下载整个文件夹；点文件弹出「复制链接」；长按任意项（或点 🗑）删除。文件夹下载会把里面所有文件加入 aria2，下载完成后自动删除夸克网盘源文件。</div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<div class="mask" id="actionMask" onclick="if(event.target===this)closeAction()">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="title" id="actName"></div>
+    <div class="sub" id="actPath" style="word-break:break-all"></div>
+    <button class="opt warn-opt" id="optDelFile" onclick="onChooseDeleteFile()">🗑 删除任务 + 原始文件</button>
+    <button class="opt" onclick="onChooseRemoveRecord()">✂ 只删除任务记录（保留文件）</button>
+    <button class="opt" onclick="closeAction()">取消</button>
+  </div>
+</div>
+
+<div class="mask" id="fileMask" onclick="if(event.target===this)closeFileAction()">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="title" id="faName"></div>
+    <div class="sub" id="faMeta"></div>
+    <button class="opt" onclick="copyDownloadLink()">🔗 复制下载直链</button>
+    <button class="opt" onclick="copyShareLink()">🌐 复制分享链接</button>
+    <button class="opt warn-opt" onclick="onFileDelete()">🗑 删除此文件（需登录 AList）</button>
+    <button class="opt" onclick="closeFileAction()">取消</button>
+  </div>
+</div>
+
+<div class="dlg" id="confirmDlg">
+  <div class="box">
+    <h3 id="dlgTitle">确认删除</h3>
+    <p id="dlgBody"></p>
+    <div class="row">
+      <button class="btn" onclick="closeConfirm()">取消</button>
+      <button class="btn danger-solid" onclick="confirmYes()">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- 文件夹下载进度弹窗 -->
+<div class="dlg" id="fdDlg">
+  <div class="box">
+    <h3 id="fdTitle">正在添加文件夹到下载</h3>
+    <p id="fdMsg">正在扫描文件夹…</p>
+    <div id="fdBarWrap" style="height:8px;background:var(--card2);border-radius:6px;overflow:hidden;margin:10px 0;display:none"><div id="fdBar" style="height:100%;width:0;background:var(--accent2);transition:width .3s"></div></div>
+    <div class="row">
+      <button class="btn" onclick="closeFdDlg()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 复制链接结果弹窗（含可选文本框 + 复制按钮，兼容 iOS） -->
+<div class="dlg" id="linkDlg">
+  <div class="box">
+    <h3>链接已生成</h3>
+    <p>如自动复制失败，可长按下方文字手动复制。</p>
+    <div class="copybox" id="linkText"></div>
+    <div class="row">
+      <button class="btn" onclick="closeLinkDlg()">关闭</button>
+      <button class="btn primary" onclick="retryCopy()">📋 复制</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== 配置(localStorage) ===== */
+var CFG={url:'',token:'',delUrl:'',delToken:'',alistUrl:'',alistUser:'',alistPass:''};
+function $(id){return document.getElementById(id)}
+/* 配置只从本机浏览器 localStorage 读取；MI9 页面不内置任何地址/token，也不自动请求 AList（防止把它拖死） */
+/* 后端地址自动跟随当前网页地址：用域名打开就走域名(IPv6 直连，不用开 Tailscale)，
+   用 Tailnet/局域网 IP 打开就走对应 IP。只替换主机，保留各服务自己的协议和端口
+   (RPC 6800 / 删文件 6810 / AList 5245)。 */
+function normalizeCfgHost(){
+  var h=location.hostname;
+  if(!h||h==='localhost'||h==='127.0.0.1')return;
+  if(h.indexOf(':')>=0 && h.charAt(0)!=='[')h='['+h+']';  /* IPv6 需带方括号 */
+  ['url','delUrl','alistUrl'].forEach(function(k){
+    if(!CFG[k])return;
+    CFG[k]=String(CFG[k]).replace(/^(https?:\/\/)[^\/:]+(:\d+)?/,function(m,proto,port){return proto+h+(port||'')});
+  });
+}
+function loadCfg(){
+  try{CFG=JSON.parse(localStorage.getItem('aria2_web_cfg')||'{}')}catch(e){CFG={}}
+  normalizeCfgHost();
+  /* 只读本机浏览器保存的配置；页面不内置任何地址/token，打开时也不请求 AList */
+  $('url').value=CFG.url||'';$('token').value=CFG.token||'';
+  $('delUrl').value=CFG.delUrl||'';$('delToken').value=CFG.delToken||'';
+  $('alistUrl').value=CFG.alistUrl||'';
+  $('alistUser').value=CFG.alistUser||'';$('alistPass').value=CFG.alistPass||'';
+  if(CFG.url&&CFG.token){$('cfgBox').classList.add('collapsed');connect()}
+  else{setStatus('','未配置 · 点右上角设置');$('cfgBox').classList.remove('collapsed')}
+  updateAlistLoginState();
+  /* 进页面自动登录 AList：先用本机缓存的 token（只校验一次），失效才重新登录，避免反复请求 */
+  autoLoginAlist();
+}
+/* 进页面静默自动登录：token 缓存在本机，只有失效时才真正请求登录接口一次 */
+function autoLoginAlist(){
+  if(!CFG.alistUrl||!CFG.alistUser||!CFG.alistPass)return;
+  var cached='';try{cached=localStorage.getItem('aria2_alist_token')||''}catch(e){}
+  if(cached){ALIST_TOKEN=cached;updateAlistLoginState();verifyAlistToken(function(ok){if(!ok)doAlistLogin(false)})}
+  else doAlistLogin(false);
+}
+/* 校验缓存 token 是否仍有效（请求一个轻量接口） */
+function verifyAlistToken(cb){
+  var base=CFG.alistUrl.replace(/\/+$/,'');
+  timeoutFetch(base+'/api/fs/list',{method:'POST',headers:{'Content-Type':'application/json','Authorization':ALIST_TOKEN},body:JSON.stringify({path:'/',password:'',page:1,per_page:1,refresh:false})},10000)
+    .then(function(r){return r.json().then(function(j){cb&&cb(j&&j.code===200)})})
+    .catch(function(){cb&&cb(false)});
+}
+function readCfgInputs(){
+  return{url:$('url').value.trim(),token:$('token').value.trim(),delUrl:$('delUrl').value.trim(),delToken:$('delToken').value.trim(),alistUrl:$('alistUrl').value.trim(),alistUser:$('alistUser').value.trim(),alistPass:$('alistPass').value};
+}
+function saveCfg(){
+  var c=readCfgInputs();
+  if(!c.url){toast('请填 RPC 地址');return}
+  CFG=c;localStorage.setItem('aria2_web_cfg',JSON.stringify(c));
+  ALIST_TOKEN='';try{localStorage.removeItem('aria2_alist_token')}catch(e){}updateAlistLoginState();
+  toast('已保存到本机');$('cfgBox').classList.add('collapsed');connect();
+  /* 保存配置后静默自动登录（新账号密码） */
+  autoLoginAlist();
+}
+function testConn(){
+  var c=readCfgInputs();
+  if(!c.url){toast('请填 RPC 地址');return}
+  CFG=c;localStorage.setItem('aria2_web_cfg',JSON.stringify(c));
+  setStatus('wait','正在测试连接…');
+  rpc('aria2.getVersion',[],function(o){
+    var e=err(o);
+    if(e){setStatus('off','连接失败');toast('连接失败: '+e);showErr(e)}
+    else{VER=(o.result&&o.result.version)||'';setStatus('on','已连接 · aria2 '+VER);toast('aria2 连接成功 ✓');refresh()}
+  });
+}
+
+/* ===== 通用工具 ===== */
+function toast(m){var t=$('toast');t.textContent=m;t.className='show';clearTimeout(t._t);t._t=setTimeout(function(){t.className=''},2600)}
+function err(o){return o&&o.error?(o.error.message||'未知错误'):null}
+function fmtB(n){n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'}
+function fmtS(n){return fmtB(n)+'/s'}
+/* 时间格式化：支持 AList 的 ISO(UTC) 与 aria2 的 unix 秒，按手机本地时区显示到分钟 */
+function fmtClock(v){
+  if(!v)return '';
+  var raw=String(v),d;
+  if(/^\d+$/.test(raw)) d=new Date(Number(raw)*1000);
+  else if(/T\d{2}:\d{2}/.test(raw)){
+    var off=/[+-]\d{2}:\d{2}$/.exec(raw);
+    d=new Date(raw.slice(0,19)+(off?off[0]:'Z'));
+  }
+  else d=new Date(raw);
+  if(isNaN(d.getTime()))return '';
+  var p=function(n){return (n<10?'0':'')+n};
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function setStatus(kind,txt){$('dot').className='dot'+(kind?' '+kind:'');$('statusText').textContent=txt}
+function toggleCfg(){$('cfgBox').classList.toggle('collapsed')}
+function timeoutFetch(url,opts,ms){
+  var ctl=new AbortController();opts=opts||{};opts.signal=ctl.signal;
+  var timer=setTimeout(function(){ctl.abort()},ms||15000);
+  return fetch(url,opts).then(function(r){clearTimeout(timer);return r}).catch(function(e){clearTimeout(timer);throw e});
+}
+
+/* ===== 网络: aria2 JSON-RPC ===== */
+function rpc(method,params,cb){
+  if(!CFG.url){cb&&cb({error:{message:'请先设置连接'}});return}
+  var p=[];
+  if(CFG.token)p.push('token:'+CFG.token);
+  p=p.concat(params||[]);
+  var body={jsonrpc:'2.0',id:'web',method:method,params:p};
+  timeoutFetch(CFG.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},15000)
+    .then(function(r){return r.json().then(function(j){cb&&cb(j)})})
+    .catch(function(e){cb&&cb({error:{message:String(e&&e.name==='AbortError'?'请求超时（检查 Tailscale）':e)}})});
+}
+/* ===== 网络: 删文件服务 ===== */
+function deleteFile(path,cb){
+  if(!CFG.delUrl){cb&&cb({error:{message:'未设置删文件服务地址（设置页第3项）'}});return}
+  var body={token:CFG.delToken,path:path};
+  timeoutFetch(CFG.delUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},15000)
+    .then(function(r){return r.json().then(function(j){cb&&cb(j)})})
+    .catch(function(e){cb&&cb({error:{message:String(e&&e.name==='AbortError'?'删文件请求超时':e)}})});
+}
+/* ===== 网络: AList 列表/详情 ===== */
+function alistApi(type,path,cb,refresh){
+  if(!CFG.alistUrl){cb&&cb({error:{message:'未设置 AList 地址（设置页第5项）'}});return}
+  var base=CFG.alistUrl.replace(/\/+$/,'');
+  var api=type==='get'?'/api/fs/get':'/api/fs/list';
+  var body={path:path,password:''};
+  if(type==='list'){body.page=1;body.per_page=0;body.refresh=refresh?true:false}
+  var headers={'Content-Type':'application/json'};
+  if(ALIST_TOKEN)headers['Authorization']=ALIST_TOKEN;
+  timeoutFetch(base+api,{method:'POST',headers:headers,body:JSON.stringify(body)},15000)
+    .then(function(r){return r.json().then(function(j){cb&&cb(j)})})
+    .catch(function(e){cb&&cb({error:{message:String(e&&e.name==='AbortError'?'AList 请求超时（检查 Tailscale）':e)}})});
+}
+/* ===== 网络: AList 登录 & 删除 ===== */
+var ALIST_TOKEN='';
+function updateAlistLoginState(){
+  var el=$('alistLoginState');if(!el)return;
+  if(ALIST_TOKEN){el.textContent='已登录 ✓';el.className='state ok'}
+  else if(CFG.alistUser){el.textContent='未登录（删除需登录）';el.className='state no'}
+  else{el.textContent='未登录（需在设置里填 ⑥⑦ 账号密码）';el.className='state no'}
+}
+function doAlistLogin(manual,cb){
+  if(!CFG.alistUrl){if(manual){toast('请先在设置里填 ⑤ AList 地址');$('cfgBox').classList.remove('collapsed')}updateAlistLoginState();cb&&cb(false);return}
+  if(!CFG.alistUser||!CFG.alistPass){if(manual){toast('请先在设置里填 ⑥⑦ AList 账号密码');$('cfgBox').classList.remove('collapsed')}updateAlistLoginState();cb&&cb(false);return}
+  var el=$('alistLoginState');if(el){el.textContent='登录中…';el.className='state'}
+  if(manual)toast('正在登录 AList…');
+  var base=CFG.alistUrl.replace(/\/+$/,'');
+  var body={username:CFG.alistUser,password:CFG.alistPass};
+  function done(j,failMsg){
+    if(j&&j.code===200&&j.data&&j.data.token){ALIST_TOKEN=j.data.token;try{localStorage.setItem('aria2_alist_token',ALIST_TOKEN)}catch(e){}updateAlistLoginState();if(manual)toast('AList 登录成功 ✓');cb&&cb(true)}
+    else{ALIST_TOKEN='';try{localStorage.removeItem('aria2_alist_token')}catch(e){}updateAlistLoginState();if(manual)toast('登录失败: '+(failMsg||'账号或密码错误'));cb&&cb(false)}
+  }
+  timeoutFetch(base+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},15000)
+    .then(function(r){return r.json().then(function(j){done(j)})})
+    .catch(function(e){done(null,(e&&e.name==='AbortError'?'超时':String(e)))});
+}
+function ensureAlistToken(cb){
+  if(ALIST_TOKEN){cb(true);return}
+  if(!CFG.alistUser||!CFG.alistPass){toast('请先填 AList 账号密码（设置 ⑥⑦）');$('cfgBox').classList.remove('collapsed');cb(false);return}
+  if(!CFG.alistUrl){toast('请先填 AList 地址（设置 ⑤）');cb(false);return}
+  var base=CFG.alistUrl.replace(/\/+$/,'');
+  var body={username:CFG.alistUser,password:CFG.alistPass};
+  timeoutFetch(base+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},15000)
+    .then(function(r){return r.json().then(function(j){
+      if(j&&j.code===200&&j.data&&j.data.token){ALIST_TOKEN=j.data.token;updateAlistLoginState();cb(true)}
+      else{cb(false);toast('AList 登录失败: '+((j&&j.message)||'账号或密码错误'))}
+    })})
+    .catch(function(e){cb(false);toast('AList 登录请求失败: '+(e&&e.name==='AbortError'?'超时':e))});
+}
+function alistRemove(dir,names,cb){
+  if(!CFG.alistUrl){cb&&cb({error:{message:'未设置 AList 地址'}});return}
+  var base=CFG.alistUrl.replace(/\/+$/,'');
+  // OpenList/AList 的删除接口字段是 dir（目录），不是 path
+  var body={dir:dir,names:names,follow_seed:false};
+  timeoutFetch(base+'/api/fs/remove',{method:'POST',headers:{'Content-Type':'application/json','Authorization':ALIST_TOKEN},body:JSON.stringify(body)},15000)
+    .then(function(r){return r.json().then(function(j){cb&&cb(j)})})
+    .catch(function(e){cb&&cb({error:{message:String(e&&e.name==='AbortError'?'删除请求超时':e)}})});
+}
+
+/* ===== 主导航 ===== */
+var CUR_PAGE='dl';
+function switchPage(p){
+  CUR_PAGE=p;
+  $('pageDl').classList.toggle('show',p==='dl');
+  $('pageFs').classList.toggle('show',p==='fs');
+  $('navDl').className=(p==='dl'?'sel':'');
+  $('navFs').className=(p==='fs'?'sel':'');
+  if(p==='fs'&&CFG.alistUrl&&!CUR_PATH)alistHome();
+}
+
+/* ===== 连接 & 任务 ===== */
+var VER='',TAB='all',DATA={active:[],waiting:[],stopped:[]};
+function connect(){
+  if(!CFG.url){setStatus('','未配置');return}
+  setStatus('wait','正在连接…');
+  rpc('aria2.getVersion',[],function(o){
+    var e=err(o);
+    if(e){setStatus('off','连接失败 · 点设置→测试连接 看原因');showErr(e);return}
+    VER=(o.result&&o.result.version)||'';
+    setStatus('on','已连接 · aria2 '+VER);
+    refresh();
+  });
+}
+function refresh(manual){
+  if(!CFG.url){setStatus('','未配置');return}
+  if(manual)toast('刷新中…');
+  rpc('aria2.getGlobalStat',[],function(g){
+    var ge=err(g);
+    if(ge){setStatus('off','连接失败');showErr(ge);return}
+    var st=g.result||{};
+    rpc('aria2.tellActive',[],function(a){
+      rpc('aria2.tellWaiting',[0,1000],function(w){
+        rpc('aria2.tellStopped',[0,1000],function(s){
+          var ae=err(a)||err(w)||err(s);
+          if(ae){setStatus('off','读取失败');showErr(ae);return}
+          DATA.active=a.result||[];DATA.waiting=w.result||[];DATA.stopped=s.result||[];
+          setStatus('on','已连接 · aria2 '+VER);
+          $('statLine').innerHTML='↓'+fmtS(st.downloadSpeed)+'<br>活动 '+(st.numActive||0)+' · 等待 '+(st.numWaiting||0);
+          render();
+        });
+      });
+    });
+  });
+}
+function showErr(msg){
+  $('statLine').textContent='';
+  $('list').innerHTML='<div class="empty"><div class="errbox">✗ '+esc(msg)+'</div><button class="btn mini" onclick="toggleCfg()">打开设置检查地址/token</button></div>';
+}
+function setTab(t){
+  TAB=t;
+  $('tabAll').className='btn'+(t==='all'?' sel':'');
+  $('tabDoing').className='btn'+(t==='doing'?' sel':'');
+  $('tabDone').className='btn'+(t==='done'?' sel':'');
+  render();
+}
+function taskHtml(t,zone){
+  var f=(t.files&&t.files[0])||{};
+  var name=f.path?f.path.split('/').pop():t.gid.slice(0,12);
+  var total=Number(t.totalLength)||0,done=Number(t.completedLength)||0;
+  var pct=total>0?Math.min(100,done/total*100):(zone=='done'?100:0);
+  var st=t.status||'';
+  var actions='';
+  if(zone==='done'){
+    actions='<button class="btn mini" onclick="event.stopPropagation();act(\'purge\',\''+t.gid+'\')">清除记录</button>';
+  }else{
+    /* active=下载中显示暂停；paused/waiting=已暂停显示继续。每个进行中任务都有独立按钮 */
+    if(st==='active')actions='<button class="btn mini pausebtn" onclick="event.stopPropagation();act(\'pause\',\''+t.gid+'\')">⏸ 暂停</button>';
+    else actions='<button class="btn mini resumebtn" onclick="event.stopPropagation();act(\'resume\',\''+t.gid+'\')">▶ 继续</button>';
+    actions+='<button class="btn mini danger" onclick="event.stopPropagation();act(\'remove\',\''+t.gid+'\')">删除</button>';
+  }
+  var barStyle=(st==='error'?'background:var(--danger)':'');
+  /* 下载时间：完成时间优先，未完成则显示开始时间，精确到分钟 */
+  var ts=t.completeTime||t.startTime||'';
+  var when=fmtClock(ts);
+  var timeHtml=when?('　🕒 '+((t.completeTime&&t.completeTime!=='0')?'完成':'开始')+' '+when):'';
+  /* aria2 无时间戳：先用已缓存的 AList 创建时间同步填充，避免每次刷新时时间栏闪一下 */
+  if(!timeHtml&&DLTIME_CACHE[name])timeHtml='　🕒 '+fmtClock(DLTIME_CACHE[name]);
+  var idx=TASK_STORE.push({gid:t.gid,name:name,files:(t.files||[]).map(function(x){return x.path||''})})-1;
+  return '<div class="task" data-idx="'+idx+'" ontouchstart="pressStart(event,this)" ontouchend="pressEnd(event)" ontouchmove="pressCancel()" onmousedown="pressStart(event,this)" onmouseup="pressEnd(event)" onmouseleave="pressCancel()">'+
+    '<div class="name">'+esc(name)+'</div>'+
+    '<div class="bar"><i style="width:'+pct.toFixed(1)+'%;'+barStyle+'"></i></div>'+
+    '<div class="meta"><span><span class="tag '+esc(st)+'">'+esc(st)+'</span>'+fmtB(done)+' / '+(total?fmtB(total):'—')+'<span class="dltime" id="dltime'+idx+'">'+timeHtml+'</span></span><span>'+(zone==='done'?'':fmtS(t.downloadSpeed)+' · ')+pct.toFixed(0)+'%</span></div>'+
+    '<div class="acts">'+actions+'</div></div>';
+}
+var TASK_STORE=[];
+function render(){
+  TASK_STORE=[];
+  var doing=DATA.active.concat(DATA.waiting),done=DATA.stopped;
+  var count=(TAB==='all')?(doing.length+done.length):(TAB==='doing'?doing.length:done.length);
+  $('taskCount').textContent=count;
+  var html='';
+  if(TAB==='all'||TAB==='doing'){
+    if(DATA.active.length){html+='<div class="hint" style="margin:0 0 6px">进行中</div>';DATA.active.forEach(function(t){html+=taskHtml(t,'doing')})}
+    if(DATA.waiting.length){html+='<div class="hint" style="margin:8px 0 6px">等待中</div>';DATA.waiting.forEach(function(t){html+=taskHtml(t,'doing')})}
+  }
+  if(TAB==='all'||TAB==='done'){
+    if(DATA.stopped.length){
+      if(TAB==='all')html+='<div class="hint" style="margin:8px 0 6px">已完成 / 已结束（最近 '+DATA.stopped.length+' 条）</div>';
+      DATA.stopped.forEach(function(t){html+=taskHtml(t,'done')});
+    }
+  }
+  if(!html){var m=TAB==='done'?'暂无已完成任务':TAB==='doing'?'暂无进行中任务':'暂无任务，粘贴链接即可添加';html='<div class="empty">'+m+'</div>'}
+  $('list').innerHTML=html;
+  fillDlTimes();
+}
+/* aria2 1.37 的 RPC 不返回时间戳，借 AList 里文件的创建时间补上（精确到分） */
+var DLTIME_CACHE={};
+function fillDlTimes(){
+  /* 找出还没有时间的任务（span 为空） */
+  var need=[];
+  TASK_STORE.forEach(function(t,idx){
+    var el=document.getElementById('dltime'+idx);
+    if(!el||el.textContent)return;
+    var f=(t.files&&t.files[0])||'';
+    var name=f.split('/').pop();
+    if(name)need.push({idx:idx,name:name});
+  });
+  if(!need.length)return;
+  var base=(CFG.alistUrl||'').replace(/\/+$/,'');
+  if(!base)return;
+  /* 一次列出 Download 目录，建立 文件名→创建时间 映射 */
+  var headers={'Content-Type':'application/json'};
+  if(ALIST_TOKEN)headers['Authorization']=ALIST_TOKEN;
+  timeoutFetch(base+'/api/fs/list',{method:'POST',headers:headers,
+    body:JSON.stringify({path:'/本地存储/Download',password:'',page:1,per_page:0,refresh:false})},15000)
+    .then(function(r){return r.json()})
+    .then(function(o){
+      var items=(o&&o.data&&o.data.content)||[];
+      items.forEach(function(it){ if(it.created)DLTIME_CACHE[it.name]=it.created; });
+      need.forEach(function(n){
+        var el=document.getElementById('dltime'+n.idx);
+        var c=DLTIME_CACHE[n.name];
+        if(el&&c&&!el.textContent)el.textContent='　🕒 '+fmtClock(c);
+      });
+    })
+    .catch(function(){});
+}
+function addTask(){
+  if(!CFG.url){toast('请先设置连接');$('cfgBox').classList.remove('collapsed');return}
+  var urls=$('urls').value.split('\n').map(function(x){return x.trim()}).filter(function(x){return x&&x.charAt(0)!='#'});
+  if(!urls.length){toast('请先粘贴链接');return}
+  var ok=0,fail=0,i=0;
+  (function next(){
+    if(i>=urls.length){toast('完成：成功 '+ok+'，失败 '+fail);if(ok)$('urls').value='';refresh();return}
+    rpc('aria2.addUri',[[localizeAlistLink(urls[i])]],function(o){if(err(o)||!o.result)fail++;else ok++;i++;next()});
+  })();
+}
+function act(op,gid){
+  var m=op==='pause'?'aria2.pause':op==='resume'?'aria2.unpause':op==='purge'?'aria2.removeDownloadResult':'aria2.remove';
+  rpc(m,[gid],function(o){
+    if(!err(o)){toast(op==='remove'?'已删除任务':op==='purge'?'已清除记录':op==='pause'?'已暂停':'已继续');refresh()}
+    else toast('操作失败: '+err(o))
+  });
+}
+
+/* ===== 长按 → 动作面板（下载任务） ===== */
+var pressTimer=null,pressTask=null,pressMoved=false,pressX=0,pressY=0;
+function pressStart(e,el){
+  if(e.target.closest && e.target.closest('.acts'))return;
+  pressMoved=false;
+  var t=e.touches?e.touches[0]:e;
+  pressX=t.clientX;pressY=t.clientY;
+  var idx=parseInt(el.getAttribute('data-idx'),10);
+  pressTask=(!isNaN(idx)&&TASK_STORE[idx])?TASK_STORE[idx]:null;
+  clearTimeout(pressTimer);
+  pressTimer=setTimeout(function(){if(pressTask&&!pressMoved)openAction(pressTask)},600);
+}
+function pressMove(e){
+  var t=e.touches?e.touches[0]:e;
+  if(Math.abs(t.clientX-pressX)>10||Math.abs(t.clientY-pressY)>10){pressMoved=true;clearTimeout(pressTimer)}
+}
+function pressEnd(){clearTimeout(pressTimer)}
+function pressCancel(){pressMoved=true;clearTimeout(pressTimer)}
+document.addEventListener('touchmove',pressMove,{passive:true});
+function openAction(task){
+  pressTask=task;
+  $('actName').textContent=task.name||task.gid;
+  var paths=(task.files||[]).filter(function(x){return x});
+  $('actPath').textContent=paths.length?('文件：'+paths.join('\n')):'';
+  var opt=$('optDelFile');
+  if(!CFG.delUrl){opt.textContent='🗑 删除任务 + 原始文件（需先在设置里填③④）';opt.style.opacity='.5'}
+  else{opt.textContent='🗑 删除任务 + 原始文件';opt.style.opacity='1'}
+  $('actionMask').classList.add('show');
+}
+function closeAction(){$('actionMask').classList.remove('show')}
+var pendingConfirm=null;
+function onChooseRemoveRecord(){
+  closeAction();var task=pressTask;
+  pendingConfirm={type:'record',task:task};
+  $('dlgTitle').textContent='只删除任务记录';
+  $('dlgBody').textContent='将从 aria2 列表移除「'+(task.name||task.gid)+'」，但磁盘上的原始文件会保留。';
+  $('confirmDlg').classList.add('show');
+}
+function onChooseDeleteFile(){
+  if(!CFG.delUrl){closeAction();toast('请先在设置里填 ③④ 删文件服务');$('cfgBox').classList.remove('collapsed');return}
+  closeAction();var task=pressTask;
+  pendingConfirm={type:'file',task:task};
+  $('dlgTitle').textContent='删除任务和原始文件';
+  $('dlgBody').textContent='将永久删除磁盘上的文件，且从 aria2 移除「'+(task.name||task.gid)+'」。此操作不可恢复！';
+  $('confirmDlg').classList.add('show');
+}
+function closeConfirm(){$('confirmDlg').classList.remove('show');pendingConfirm=null}
+function confirmYes(){
+  var p=pendingConfirm;closeConfirm();
+  if(!p)return;
+  if(p.type==='record'){act('purge',p.task.gid);return}
+  if(p.type==='alist'){execAlistDelete();return}
+  var paths=(p.task.files||[]).filter(function(x){return x});
+  if(!paths.length){toast('该任务没有文件路径，只删记录');act('purge',p.task.gid);return}
+  var i=0,ok=0,fail=0;
+  (function next(){
+    if(i>=paths.length){
+      if(ok>0){toast('已删 '+ok+' 个文件，正在移除任务记录');act('purge',p.task.gid)}
+      else toast('文件删除失败，任务记录已保留（请检查删文件服务）');
+      return;
+    }
+    var path=paths[i++];
+    deleteFile(path,function(o){
+      if(!err(o)&&(o.ok||o.result)){ok++}
+      else{fail++;toast('删文件失败: '+(err(o)||o.error||'未知'))}
+      next();
+    });
+  })();
+}
+
+/* ===== AList 文件浏览 ===== */
+var CUR_PATH='',ALIST_STORE=[],curFile=null;
+function alistHome(){alistLoad('/',false)}
+function alistUp(){
+  if(!CUR_PATH||CUR_PATH==='/')return;
+  var i=CUR_PATH.lastIndexOf('/');
+  alistLoad(i<=0?'/':CUR_PATH.substring(0,i),false);
+}
+function alistLoad(path,manual,refresh){
+  if(!CFG.alistUrl){toast('请先在设置里填 ⑤ AList 地址');$('cfgBox').classList.remove('collapsed');return}
+  $('flist').innerHTML='<div class="fstatus">正在加载 '+esc(path)+' …</div>';
+  alistApi('list',path,function(o){
+    var e=err(o);
+    if(e){$('flist').innerHTML='<div class="fstatus" style="color:var(--danger)">✗ '+esc(e)+'</div>';return}
+    if(!o||o.code!==200){$('flist').innerHTML='<div class="fstatus" style="color:var(--danger)">✗ '+((o&&o.message)||'读取失败')+'</div>';return}
+    CUR_PATH=path;$('pathText').textContent=path;
+    var items=(o.data&&o.data.content)||[];
+    items=items.slice().sort(function(a,b){if(a.is_dir===b.is_dir)return 0;return a.is_dir?-1:1});
+    /* 根目录注入快捷入口，点一下直达常用目录 */
+    if(path==='/'){
+      var quick=[
+        {name:'Download',is_dir:true,path:'/本地存储/Download',_quick:true,qicon:'📥',qdesc:'快捷入口 · 直达下载目录'},
+        {name:'夸克快传',is_dir:true,path:'/夸克网盘/夸克快传',_quick:true,qicon:'☁️',qdesc:'快捷入口 · 直达夸克快传'}
+      ];
+      items=quick.concat(items);
+    }
+    if(!items.length){$('flist').innerHTML='<div class="fstatus">此目录为空</div>';return}
+    ALIST_STORE=[];var html='';
+    items.forEach(function(it){
+      var idx=ALIST_STORE.push(it)-1;
+      var ico=it._quick?(it.qicon||'⚡'):(it.is_dir?'📁':fileIcon(it.name));
+      var ct=it.is_dir?'':fmtClock(it.created||it.modified);
+      var meta=it._quick?(it.qdesc||'快捷入口'):((it.is_dir?'文件夹':(fmtB(it.size)+(it.type?' · '+esc(it.type):'')))+(ct?'　🕒 '+ct:''));
+      html+='<div class="fitem" data-idx="'+idx+'" onclick="onFileTap(this)" ontouchstart="apStart(event,this)" ontouchend="apEnd()" ontouchmove="apCancel()" onmousedown="apStart(event,this)" onmouseup="apEnd()" onmouseleave="apCancel()">'+
+        '<span class="ico">'+ico+'</span>'+
+        '<span class="info"><span class="fn">'+esc(it.name)+'</span><span class="fm">'+meta+'</span></span>'+
+        (it.is_dir&&!it._quick?'<span class="dlmini" onclick="event.stopPropagation();downloadFolderIdx('+idx+')" title="下载整个文件夹">⬇</span>':'')+
+        (it._quick?'':'<span class="delmini" onclick="event.stopPropagation();onFileDeleteIdx('+idx+')" title="删除">🗑</span>')+
+        '<span class="arrow">'+(it.is_dir?'›':'⋮')+'</span></div>';
+    });
+    $('flist').innerHTML=html;
+  },refresh);
+}
+function fileIcon(name){
+  var n=(name||'').toLowerCase();
+  if(/\.(mkv|mp4|avi|mov|rmvb|ts|webm)$/.test(n))return '🎬';
+  if(/\.(mp3|flac|aac|wav|m4a)$/.test(n))return '🎵';
+  if(/\.(jpg|jpeg|png|gif|webp|bmp)$/.test(n))return '🖼';
+  if(/\.(zip|rar|7z|tar|gz)$/.test(n))return '📦';
+  if(/\.(apk)$/.test(n))return '📱';
+  if(/\.(txt|md|pdf|doc|docx|xls|xlsx|ppt|pptx)$/.test(n))return '📄';
+  return '📃';
+}
+function onFileTap(el){
+  if(apLongFired){apLongFired=false;return}
+  var idx=parseInt(el.getAttribute('data-idx'),10);
+  var it=ALIST_STORE[idx];
+  if(!it)return;
+  if(it.is_dir){alistLoad(it.path||joinPath(CUR_PATH,it.name),false);return}
+  curFile=it;
+  $('faName').textContent=it.name;
+  var ct=fmtClock(it.created||it.modified);
+  $('faMeta').textContent=fmtB(it.size)+(it.type?' · '+esc(it.type):'')+(ct?'　🕒 '+ct:'');
+  $('fileMask').classList.add('show');
+}
+function joinPath(base,name){if(!base||base==='/')return '/'+name;return base.replace(/\/$/,'')+'/'+name}
+function closeFileAction(){$('fileMask').classList.remove('show')}
+
+/* ===== 下载整个文件夹：走 MI9 本机 /api/folder-download（递归展开，全走本机回环） ===== */
+var FD_POLL=null;
+function closeFdDlg(){$('fdDlg').classList.remove('show');if(FD_POLL){clearInterval(FD_POLL);FD_POLL=null}}
+function showFdDlg(title,msg){
+  $('fdTitle').textContent=title;$('fdMsg').textContent=msg;
+  $('fdBarWrap').style.display='none';$('fdBar').style.width='0';
+  $('fdDlg').classList.add('show');
+}
+/* 从文件列表项下载整个文件夹 */
+function downloadFolderIdx(idx){
+  var it=ALIST_STORE[idx];if(!it||!it.is_dir){toast('请选文件夹');return}
+  var p=it.path||joinPath(CUR_PATH,it.name);
+  submitFolderDownload(p,it.name);
+}
+/* 从粘贴的链接下载：识别为 AList 文件夹链接时调用 */
+function downloadFolderFromLink(link,label){
+  submitFolderDownload('',label||'文件夹',link);
+}
+function submitFolderDownload(path,label,link){
+  if(!confirm('把文件夹「'+(label||path)+'」里所有文件加入下载？\n\n（下载完成后会自动删除夸克网盘里的源文件）'))return;
+  showFdDlg('正在添加：'+(label||''),'正在扫描文件夹，请稍候…');
+  var payload={};
+  if(path)payload.path=path;
+  if(link)payload.link=link;
+  fetch('/api/folder-download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+    .then(function(r){return r.json()}).then(function(j){
+      if(!j||!j.ok){$('fdMsg').textContent='提交失败：'+((j&&j.error)||'未知错误');return}
+      var jid=j.job_id;
+      $('fdMsg').textContent='已提交，正在展开文件…';
+      if(FD_POLL)clearInterval(FD_POLL);
+      var ticks=0;
+      FD_POLL=setInterval(function(){
+        ticks++;
+        fetch('/api/folder-progress?id='+encodeURIComponent(jid),{cache:'no-store'})
+          .then(function(r){return r.json()}).then(function(p){
+            if(!p||!p.ok){$('fdMsg').textContent='查询进度失败';return}
+            if(p.phase==='scan'){$('fdMsg').textContent='正在扫描文件夹…';return}
+            if(p.total>0){$('fdBarWrap').style.display='block';$('fdBar').style.width=Math.round(p.done*100/p.total)+'%'}
+            $('fdMsg').textContent='正在添加 '+p.done+' / '+p.total+' 个文件…';
+            if(p.status==='done'){
+              clearInterval(FD_POLL);FD_POLL=null;
+              var r=p.result||{};
+              $('fdTitle').textContent='✓ 已加入下载';
+              $('fdBar').style.width='100%';
+              $('fdMsg').textContent='共 '+r.total+' 个文件，成功加入 '+r.added+' 个'+(r.failed?('，失败 '+r.failed+' 个'):'')+(r.truncated?'（文件过多，已截断）':'')+'。\n下载完成后会自动删除夸克网盘源文件。';
+              if(typeof refresh==='function')refresh();
+              if(CUR_PAGE!=='dl')switchPage&&switchPage('dl');
+            }else if(p.status==='error'){
+              clearInterval(FD_POLL);FD_POLL=null;
+              $('fdTitle').textContent='✗ 失败';
+              $('fdMsg').textContent='错误：'+(p.error||'未知');
+            }
+            if(ticks>600){clearInterval(FD_POLL);FD_POLL=null;$('fdMsg').textContent='查询超时，可关闭后到下载页查看'}
+          }).catch(function(){});
+      },2000);
+    }).catch(function(e){$('fdMsg').textContent='请求失败：'+e});
+}
+function curFilePath(){return curFile?(curFile.path||joinPath(CUR_PATH,curFile.name)):''}
+function baseAlist(){return (CFG.alistUrl||'').replace(/\/+$/,'')}
+
+/* AList 长按删除 */
+var apTimer=null,apItem=null,apEl=null,apMoved=false,apX=0,apY=0,apLongFired=false;
+function apStart(e,el){
+  if(e.target.closest && (e.target.closest('.delmini')||e.target.closest('.dlmini')))return;
+  apMoved=false;
+  var t=e.touches?e.touches[0]:e;
+  apX=t.clientX;apY=t.clientY;
+  var idx=parseInt(el.getAttribute('data-idx'),10);
+  apItem=ALIST_STORE[idx];apEl=el;
+  clearTimeout(apTimer);
+  if(apItem&&apItem._quick)return;  /* 快捷入口不响应长按删除 */
+  apTimer=setTimeout(function(){if(apItem&&!apMoved){apLongFired=true;if(apEl)apEl.classList.add('pressed');setTimeout(function(){if(apEl)apEl.classList.remove('pressed')},300);askDeleteAlist(apItem)}},600);
+}
+function apMove(e){
+  var t=e.touches?e.touches[0]:e;
+  if(Math.abs(t.clientX-apX)>10||Math.abs(t.clientY-apY)>10){apMoved=true;clearTimeout(apTimer)}
+}
+function apEnd(){clearTimeout(apTimer)}
+function apCancel(){apMoved=true;clearTimeout(apTimer)}
+document.addEventListener('touchmove',apMove,{passive:true});
+function onFileDelete(){
+  closeFileAction();
+  if(curFile)askDeleteAlist(curFile);
+}
+function onFileDeleteIdx(idx){
+  var it=ALIST_STORE[idx];if(it)askDeleteAlist(it);
+}
+function askDeleteAlist(it){
+  curFile=it;
+  pendingConfirm={type:'alist'};
+  $('dlgTitle').textContent='删除'+(it.is_dir?'文件夹':'文件');
+  $('dlgBody').textContent='将永久删除「'+it.name+'」'+(it.is_dir?'（含其中全部内容）':'')+'，此操作不可恢复！删除需要 AList 账号密码已登录。';
+  $('confirmDlg').classList.add('show');
+}
+function execAlistDelete(){
+  var it=curFile;if(!it)return;
+  var name=it.name,dir=CUR_PATH||'/';
+  ensureAlistToken(function(ok){
+    if(!ok)return;
+    toast('正在删除…');
+    alistRemove(dir,[name],function(o){
+      var e=err(o);
+      if(e){toast('删除失败: '+e);return}
+      if(o&&o.code===200){toast('已删除：'+name);alistLoad(dir,false);return}
+      // token 过期/失效时自动重新登录并重试一次
+      var m=(o&&o.message)||'';
+      if(o&&(o.code===401||o.code===403||/token|unauthor|login|登录/i.test(m))){
+        ALIST_TOKEN='';
+        doAlistLogin(false,function(ok2){
+          if(!ok2){toast('登录已失效，请点登录重试');return}
+          alistRemove(dir,[name],function(o2){
+            if(o2&&o2.code===200){toast('已删除：'+name);alistLoad(dir,false)}
+            else toast('删除失败: '+((o2&&o2.message)||'未知错误'));
+          });
+        });
+        return;
+      }
+      toast('删除失败: '+(m||'未知错误'));
+    });
+  });
+}
+
+/* 复制：优先 navigator.clipboard，失败则弹窗让用户长按复制 */
+function doCopy(text){
+  var ok=false;
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){toast('链接已复制 ✓')}).catch(function(){showLinkDlg(text)});
+  }else{
+    showLinkDlg(text);
+  }
+}
+function showLinkDlg(text){
+  $('linkText').textContent=text;
+  $('linkDlg').classList.add('show');
+  window._linkText=text;
+}
+function closeLinkDlg(){$('linkDlg').classList.remove('show')}
+function retryCopy(){
+  var t=window._linkText||'';
+  // 选中文本，方便 iOS 手动复制
+  var r=document.createRange();r.selectNodeContents($('linkText'));
+  var s=window.getSelection();s.removeAllRanges();s.addRange(r);
+  try{
+    if(document.execCommand('copy')){toast('已复制 ✓');closeLinkDlg()}
+    else toast('请长按上方文字手动复制');
+  }catch(e){toast('请长按上方文字手动复制')}
+}
+/* 把直链里的主机修正为手机能访问的 AList 地址：
+   AList 返回的 raw_url 常写成 http://127.0.0.1:5245/...，在手机上 127.0.0.1 指的是手机自己，下载不了。
+   统一换成设置里填的 alistUrl（本机浏览器存的地址，如 http://100.66.56.43:5245）。 */
+function fixRawHost(raw){
+  if(!raw)return raw;
+  try{
+    var base=baseAlist();                       // 例如 http://100.66.56.43:5245
+    var u=new URL(raw, location.href);
+    var b=new URL(base, location.href);
+    u.protocol=b.protocol; u.host=b.host;       // 只换协议+主机+端口，保留 /p/ 路径与 sign
+    return u.toString();
+  }catch(e){
+    return String(raw).replace(/^https?:\/\/[^/]+/, baseAlist());
+  }
+}
+/* aria2 跑在 MI9 本机：访问 MI9 自己的 Tailnet IP(100.x) 会绕 DERP 中继失败。
+   把指向本机 AList 的直链主机改成 127.0.0.1，端口与 sign 原样保留，aria2 即可正常下载。
+   普通公网链接、磁力链不动。 */
+function localizeAlistLink(url){
+  if(!/^https?:\/\//i.test(url))return url;
+  try{
+    var b=new URL(baseAlist(), location.href);
+    var u=new URL(url, location.href);
+    var isAlistPath=/^\/(d|p)\//.test(u.pathname);
+    var isSelfHost=(b.hostname && u.hostname===b.hostname) || /^100\./.test(u.hostname);
+    if(isAlistPath && isSelfHost){
+      var port=u.port?(':'+u.port):'';
+      return url.replace(/^(https?:\/\/)[^\/]+/, '$1'+'127.0.0.1'+port); // 只换主机，query(sign)不动
+    }
+  }catch(e){}
+  return url;
+}
+function copyDownloadLink(){
+  if(!curFile){toast('未选择文件');return}
+  var p=curFilePath();
+  toast('正在获取直链…');
+  alistApi('get',p,function(o){
+    var e=err(o);
+    var raw=(!e&&o&&o.data)?o.data.raw_url:null;
+    if(raw){
+      /* 关键：修正 raw_url 里的 127.0.0.1 -> 手机可访问的 AList 主机 */
+      closeFileAction();doCopy(fixRawHost(raw));
+    }
+    else{
+      var sign=curFile.sign?('?sign='+encodeURIComponent(curFile.sign)):'';
+      var url=baseAlist()+'/d'+encodeURI(p)+sign;
+      closeFileAction();doCopy(url);
+    }
+  });
+}
+function copyShareLink(){
+  if(!curFile){toast('未选择文件');return}
+  var p=curFilePath();
+  var sign=curFile.sign?('?sign='+encodeURIComponent(curFile.sign)):'';
+  var url=baseAlist()+'/d'+encodeURI(p)+sign;
+  closeFileAction();doCopy(url);
+}
+
+loadCfg();
+/* 手机状态：电量 / 内存 —— 页面加载时自动拉一次（走服务端缓存，秒出），
+   点各自卡片上的 ↻ 才强制刷新实时值（fresh=1 跳过缓存）。 */
+function loadSysInfoAuto(){
+  fetch('/api/sysinfo',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    if(!j||!j.ok)return;
+    var b=j.battery,m=j.mem;
+    if(b&&typeof b.level==='number'){
+      $('battVal').innerHTML=b.level+'<small>%</small>';
+      var bar=$('battBar');bar.style.width=b.level+'%';
+      bar.className=b.level<=15?'danger':(b.level<=30?'warn':'');
+      var charging=(b.plugged&&b.plugged!=='UNPLUGGED')||b.status==='CHARGING';
+      $('battPlug').textContent=charging?'⚡充电中':(b.status==='FULL'?'✓已充满':'');
+    }
+    if(m&&typeof m.percent==='number'){
+      var availG=(Number(m.free)/1024).toFixed(1);
+      $('memVal').innerHTML=availG+'<small> G</small>';
+      var mb=$('memBar');mb.style.width=m.percent+'%';
+      mb.className=m.percent>=85?'danger':(m.percent>=70?'warn':'');
+      $('memDetail').textContent='剩余空间';
+    }
+  }).catch(function(){});
+}
+loadSysInfoAuto();
+function loadSysInfo(which,btn){
+  if(btn){btn.textContent='…';btn.classList.add('busy')}
+  var done=function(){if(btn){btn.textContent='↻';btn.classList.remove('busy')}};
+  fetch('/api/sysinfo?fresh=1',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    done();
+    if(!j||!j.ok){if(btn)toast('读取失败');return}
+    var b=j.battery,m=j.mem;
+    if(which!=='mem'&&b&&typeof b.level==='number'){
+      $('battVal').innerHTML=b.level+'<small>%</small>';
+      var bar=$('battBar');bar.style.width=b.level+'%';
+      bar.className=b.level<=15?'danger':(b.level<=30?'warn':'');
+      var charging=(b.plugged&&b.plugged!=='UNPLUGGED')||b.status==='CHARGING';
+      var plug=charging?'⚡充电中':(b.status==='FULL'?'✓已充满':'');
+      $('battPlug').textContent=plug;
+    }
+    if(which!=='batt'&&m&&typeof m.percent==='number'){
+      var availG=(Number(m.free)/1024).toFixed(1);  /* m.free = df /data 的 Avail(MB)，与终端一致 */
+      $('memVal').innerHTML=availG+'<small> G</small>';
+      var mb=$('memBar');mb.style.width=m.percent+'%';
+      mb.className=m.percent>=85?'danger':(m.percent>=70?'warn':'');
+      $('memDetail').textContent='剩余空间';
+    }
+  }).catch(function(){done();if(btn)toast('读取失败，检查 Tailscale')});
+}
+/* 用户正在操作下载列表时（触摸/点击/滚动）暂停自动刷新，避免按钮被重建导致点不中 */
+var LAST_TOUCH=0;
+['touchstart','mousedown','touchmove'].forEach(function(ev){
+  document.addEventListener(ev,function(){
+    if(CUR_PAGE==='dl')LAST_TOUCH=Date.now();
+  },{passive:true});
+});
+setInterval(function(){
+  if(Date.now()-LAST_TOUCH<3500)return;  /* 刚操作过，跳过本次刷新 */
+  if(CFG.url&&$('dot').className.indexOf('on')>=0&&CUR_PAGE==='dl')refresh()
+},5000);
+
+/* ===== 粘贴自动识别：复制签名直链/磁力后进页面直接粘贴，自动填入下载框 ===== */
+/* 只识别"看起来像下载链接"的行：http(s):// 或 magnet:，忽略普通文字 */
+function looksLikeLink(s){
+  s=(s||'').trim();
+  return /^https?:\/\//i.test(s)||/^magnet:/i.test(s);
+}
+function pickLinks(text){
+  var lines=(text||'').split(/\r?\n/);
+  var out=[];
+  lines.forEach(function(line){
+    var t=line.trim();
+    if(looksLikeLink(t)){out.push(t);return}
+    // 一行里混有文字+链接时，抠出其中的 URL（支持 ?sign=xxx:0 这种带冒号的签名）
+    var m=t.match(/https?:\/\/[^\s"'<>]+/gi);
+    if(m)m.forEach(function(u){u=u.replace(/[),，。；;]+$/,'');if(looksLikeLink(u))out.push(u)});
+    var mg=t.match(/magnet:\?[^\s"'<>]+/gi);
+    if(mg)mg.forEach(function(u){out.push(u)});
+  });
+  // 去重
+  var seen={},uniq=[];
+  out.forEach(function(u){if(!seen[u]){seen[u]=1;uniq.push(u)}});
+  return uniq;
+}
+document.addEventListener('paste',function(e){
+  // 如果正在输入框/文本框里粘贴，交给浏览器默认处理，不拦截
+  var a=document.activeElement;
+  if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))return;
+  var txt=null;
+  if(e.clipboardData&&e.clipboardData.getData)txt=e.clipboardData.getData('text/plain');
+  if(!txt)return;
+  var links=pickLinks(txt);
+  if(!links.length)return;  // 不是链接就不打扰
+  e.preventDefault();
+  switchPage('dl');
+  var box=$('urls');
+  var cur=(box.value||'').trim();
+  var merged=cur?cur+'\n'+links.join('\n'):links.join('\n');
+  box.value=merged;
+  box.focus();
+  toast('已识别 '+links.length+' 个链接 · 点「添加到下载」');
+});
+
+</script>
+</body>
+</html>
